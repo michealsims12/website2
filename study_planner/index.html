@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Study Planner — Smart Student Organizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #f5f7fa;
+        color: #1a2634;
+        line-height: 1.6;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+    }
+
+    /* ============================================================
+       RADIO PAGE SWITCHING
+    ============================================================ */
+    input[name="page"] { display: none; }
+    .page { display: none; }
+
+    #home:checked     ~ main .home,
+    #planner:checked  ~ main .planner,
+    #timetable:checked~ main .timetable,
+    #dashboard:checked~ main .dashboard,
+    #about:checked    ~ main .about,
+    #login:checked    ~ main .login-page,
+    #register:checked ~ main .register-page { display: block; }
+
+    /* ============================================================
+       HEADER
+    ============================================================ */
+    header {
+        position: sticky;
+        top: 0;
+        z-index: 500;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 2.5rem;
+        height: 64px;
+        background: rgba(255,255,255,0.95);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid #eaeef4;
+        box-shadow: 0 1px 16px rgba(0,0,0,0.04);
+    }
+
+    .logo {
+        font-size: 1.35rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #1a2634 30%, #3498db);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        letter-spacing: -0.02em;
+    }
+
+    nav {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+    }
+
+    nav > label {
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: #5a6a7a;
+        padding: 0.45rem 0.85rem;
+        border-radius: 8px;
+        transition: color 0.2s, background 0.2s;
+    }
+    nav > label:hover { color: #1a2634; background: #f0f3f7; }
+
+    .nav-divider { width: 1px; height: 20px; background: #e0e5eb; margin: 0 0.4rem; }
+
+    .btn-login {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #2c3e50;
+        padding: 0.45rem 1rem;
+        border-radius: 8px;
+        border: 1.5px solid #d0dae4;
+        transition: border-color 0.2s, background 0.2s;
+        background: transparent;
+    }
+    .btn-login:hover { border-color: #3498db; color: #3498db; background: #f0f7ff; }
+
+    .btn-signup {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #fff;
+        padding: 0.45rem 1.1rem;
+        border-radius: 8px;
+        background: #3498db;
+        border: none;
+        transition: background 0.2s, transform 0.15s;
+        margin-left: 0.3rem;
+    }
+    .btn-signup:hover { background: #2980b9; transform: translateY(-1px); }
+
+    /* User profile pill */
+    .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        background: #f0f3f7;
+        padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+        border-radius: 40px;
+        cursor: pointer;
+        position: relative;
+        border: 1.5px solid transparent;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .user-profile:hover, .user-profile.open { border-color: #3498db; background: #f0f7ff; }
+    .user-profile img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+    .user-profile .up-name { font-weight: 600; font-size: 0.875rem; color: #1a2634; }
+    .user-profile .profile-chevron { font-size: 0.65rem; color: #9aa5b4; margin-left: 2px; transition: transform 0.2s; }
+    .user-profile.open .profile-chevron { transform: rotate(180deg); }
+    .hidden { display: none !important; }
+
+    /* Profile dropdown */
+    .profile-dropdown {
+        display: none;
+        position: absolute;
+        top: calc(100% + 10px);
+        right: 0;
+        width: 290px;
+        background: #fff;
+        border-radius: 18px;
+        box-shadow: 0 24px 64px rgba(0,0,0,0.13);
+        z-index: 1000;
+        overflow: hidden;
+        border: 1px solid #eaeef4;
+    }
+    .profile-dropdown.open { display: block; animation: dropIn 0.18s ease; }
+    @keyframes dropIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+    .pd-header {
+        background: linear-gradient(135deg, #1a2634, #2c3e50);
+        padding: 1.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+    }
+    .pd-header img { width: 48px; height: 48px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.25); object-fit: cover; }
+    .pd-header-name { font-weight: 700; color: #fff; font-size: 0.95rem; line-height: 1.3; }
+    .pd-header-email { font-size: 0.78rem; color: rgba(255,255,255,0.55); margin-top: 1px; }
+    .pd-header-badge { margin-top: 5px; display: inline-block; background: #3498db; color: #fff; font-size: 0.6rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 20px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    .pd-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid #f0f3f7; }
+    .pd-stat { padding: 0.9rem 0.4rem; text-align: center; }
+    .pd-stat:not(:last-child) { border-right: 1px solid #f0f3f7; }
+    .pd-stat-val { font-size: 1.2rem; font-weight: 800; color: #1a2634; }
+    .pd-stat-lbl { font-size: 0.68rem; color: #9aa5b4; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    .pd-menu { padding: 0.5rem; }
+    .pd-menu-item {
+        display: flex; align-items: center; gap: 0.8rem;
+        padding: 0.65rem 0.9rem; border-radius: 10px;
+        cursor: pointer; transition: background 0.15s;
+        text-decoration: none; color: #2c3e50;
+        font-size: 0.875rem; font-weight: 500;
+    }
+    .pd-menu-item:hover { background: #f5f7fa; }
+    .pd-menu-item .pd-icon { width: 30px; height: 30px; border-radius: 8px; background: #eef2f7; display: flex; align-items: center; justify-content: center; }
+    .pd-menu-item .pd-icon i { font-size: 0.8rem; color: #3498db; }
+    .pd-menu-item.danger .pd-icon { background: #fff0f0; }
+    .pd-menu-item.danger .pd-icon i { color: #e74c3c; }
+    .pd-menu-item.danger { color: #e74c3c; }
+    .pd-divider { height: 1px; background: #f0f3f7; margin: 0.3rem 0.5rem; }
+
+    /* ============================================================
+       MAIN WRAPPER
+    ============================================================ */
+    main { flex: 1; width: 100%; }
+
+    .page-inner { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+    /* ============================================================
+       HOME — UNIVERSITY STRIP
+    ============================================================ */
+    .uni-strip {
+        background: #fff;
+        border-bottom: 1px solid #eaeef4;
+        padding: 1.4rem 0 1.2rem;
+        text-align: center;
+    }
+    .uni-strip-label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #4a5a6a;
+        margin-bottom: 1rem;
+    }
+    .uni-scroll-wrapper {
+        overflow: hidden;
+        mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+        -webkit-mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+    }
+    .uni-scroll-track {
+        display: flex;
+        align-items: center;
+        gap: 3rem;
+        width: fit-content;
+        animation: scrollUnis 30s linear infinite;
+        padding: 0.2rem 0;
+    }
+    .uni-scroll-track:hover { animation-play-state: paused; }
+    @keyframes scrollUnis { 0% { transform:translateX(0); } 100% { transform:translateX(-50%); } }
+    .uni-logo { display: flex; align-items: center; gap: 0.6rem; opacity: 0.75; transition: opacity 0.25s; flex-shrink: 0; cursor: default; }
+    .uni-logo:hover { opacity: 1; }
+    .uni-logo img { height: 32px; width: auto; object-fit: contain; filter: grayscale(60%) brightness(0.7); transition: filter 0.25s; }
+    .uni-logo:hover img { filter: grayscale(0%) brightness(1); }
+    .uni-logo span { font-size: 0.85rem; font-weight: 700; color: #2c3e50; white-space: nowrap; }
+
+    /* ============================================================
+       HOME — HERO
+    ============================================================ */
+    .home { background: #f5f7fa; }
+
+    .hero {
+        text-align: center;
+        padding: 5rem 2rem 3.5rem;
+        background: linear-gradient(180deg, #fff 0%, #f5f7fa 100%);
+        border-bottom: 1px solid #eaeef4;
+    }
+    .hero-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #eef6ff;
+        color: #3498db;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.35rem 0.9rem;
+        border-radius: 20px;
+        margin-bottom: 1.5rem;
+        border: 1px solid #d0e8fb;
+    }
+    .hero h1 {
+        font-size: clamp(2.2rem, 5vw, 3.4rem);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+        margin-bottom: 1.2rem;
+        background: linear-gradient(145deg, #0f1c28 0%, #2c3e50 50%, #3498db 100%);
+        -webkit-background-clip: text;
+        color: transparent;
+    }
+    .hero p {
+        font-size: 1.15rem;
+        color: #3a4a5a;
+        max-width: 600px;
+        margin: 0 auto 2.2rem;
+        line-height: 1.75;
+        font-weight: 450;
+    }
+    .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .cta-primary {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        background: #3498db; color: white;
+        padding: 0.85rem 2rem; border-radius: 12px; font-weight: 700;
+        font-size: 0.95rem; cursor: pointer; transition: all 0.2s;
+        border: none; box-shadow: 0 4px 16px rgba(52,152,219,0.35);
+    }
+    .cta-primary:hover { background: #2980b9; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(52,152,219,0.4); }
+    .cta-secondary {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        background: #fff; color: #2c3e50;
+        padding: 0.85rem 1.8rem; border-radius: 12px; font-weight: 600;
+        font-size: 0.95rem; cursor: pointer; transition: all 0.2s;
+        border: 1.5px solid #d0dae4;
+    }
+    .cta-secondary:hover { border-color: #3498db; color: #3498db; transform: translateY(-2px); }
+
+    /* Social proof / avatars */
+    .social-proof {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 2.5rem 1rem 0;
+        background: #f5f7fa;
+    }
+    .social-proof-label {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #2c3e50;
+        letter-spacing: 0.04em;
+    }
+    .avatar-stack-wrapper {
+        overflow: hidden;
+        width: 100%;
+        max-width: 500px;
+        mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+        -webkit-mask-image: linear-gradient(90deg, transparent, black 15%, black 85%, transparent);
+    }
+    .avatar-track {
+        display: flex;
+        gap: 0.75rem;
+        width: fit-content;
+        animation: scrollAvatars 14s linear infinite;
+        align-items: center;
+    }
+    .avatar-track:hover { animation-play-state: paused; }
+    @keyframes scrollAvatars { 0% { transform:translateX(0); } 100% { transform:translateX(-50%); } }
+    .avatar-track img {
+        width: 52px; height: 52px;
+        border-radius: 50%;
+        border: 3px solid #fff;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+
+    /* Stats bar */
+    .stats-bar {
+        display: flex;
+        justify-content: center;
+        gap: 0;
+        background: #fff;
+        border-top: 1px solid #eaeef4;
+        border-bottom: 1px solid #eaeef4;
+    }
+    .stats-bar-item {
+        flex: 1;
+        max-width: 220px;
+        text-align: center;
+        padding: 1.5rem 1rem;
+        border-right: 1px solid #eaeef4;
+    }
+    .stats-bar-item:last-child { border-right: none; }
+    .stats-bar-val { font-size: 1.6rem; font-weight: 800; color: #1a2634; letter-spacing: -0.02em; }
+    .stats-bar-lbl { font-size: 0.78rem; color: #9aa5b4; margin-top: 2px; font-weight: 500; }
+
+    /* Features row */
+    .features-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 3rem 2rem;
+    }
+    .feature-card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 2rem;
+        border: 1px solid #eaeef4;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.07); }
+    .feature-icon {
+        width: 48px; height: 48px;
+        background: linear-gradient(135deg, #eef6ff, #d4eaff);
+        border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        margin-bottom: 1.2rem;
+    }
+    .feature-icon i { font-size: 1.3rem; color: #3498db; }
+    .feature-card h3 { font-size: 1rem; font-weight: 700; color: #1a2634; margin-bottom: 0.5rem; }
+    .feature-card p { font-size: 0.9rem; color: #4a5a6a; line-height: 1.65; }
+
+    /* Showcase */
+    .showcase-section {
+        background: #fff;
+        border-top: 1px solid #eaeef4;
+        padding: 5rem 2rem;
+        text-align: center;
+    }
+    .section-label {
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+        text-transform: uppercase; color: #3498db; margin-bottom: 0.7rem;
+    }
+    .showcase-section h2 { font-size: 2rem; font-weight: 800; color: #1a2634; margin-bottom: 0.8rem; letter-spacing: -0.02em; }
+    .showcase-section > p { color: #3a4a5a; max-width: 520px; margin: 0 auto 3rem; font-size: 1rem; font-weight: 500; }
+
+    /* Magazine grid: 1 hero on top, 3 equal below */
+    .showcase-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: auto auto;
+        gap: 1rem;
+        max-width: 1100px;
+        margin: 0 auto;
+    }
+    .showcase-hero {
+        grid-column: 1 / -1; /* span all 3 columns */
+        position: relative;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px -10px rgba(0,0,0,0.18);
+    }
+    .showcase-hero img {
+        width: 100%;
+        height: 440px;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.5s ease;
+    }
+    .showcase-hero:hover img { transform: scale(1.02); }
+    .showcase-hero-caption {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        background: linear-gradient(0deg, rgba(10,18,28,0.72) 0%, transparent 100%);
+        padding: 2rem 1.8rem 1.5rem;
+        text-align: left;
+    }
+    .showcase-hero-caption span {
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .showcase-hero-caption p {
+        color: rgba(255,255,255,0.75);
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+        font-weight: 400;
+    }
+    .showcase-thumb {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px -5px rgba(0,0,0,0.12);
+    }
+    .showcase-thumb img {
+        width: 100%;
+        height: 220px;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.5s ease;
+    }
+    .showcase-thumb:hover img { transform: scale(1.04); }
+    .showcase-thumb-caption {
+        position: absolute;
+        bottom: 0; left: 0; right: 0;
+        background: linear-gradient(0deg, rgba(10,18,28,0.65) 0%, transparent 100%);
+        padding: 1.5rem 1rem 0.9rem;
+        text-align: left;
+    }
+    .showcase-thumb-caption span {
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    @media (max-width: 700px) {
+        .showcase-grid { grid-template-columns: 1fr; }
+        .showcase-hero { grid-column: 1; }
+        .showcase-hero img { height: 260px; }
+        .showcase-thumb img { height: 200px; }
+    }
+
+    /* ============================================================
+       PLANNER
+    ============================================================ */
+    .planner { background: #f5f7fa; }
+    .planner .page-inner, .timetable .page-inner, .dashboard .page-inner, .about .page-inner { max-width: 1200px; margin: 0 auto; padding: 2.5rem 2rem; }
+
+    .page-heading {
+        font-size: 1.75rem; font-weight: 800; color: #1a2634;
+        margin-bottom: 0.4rem; letter-spacing: -0.02em;
+    }
+    .page-subheading { font-size: 0.95rem; color: #7a8a9a; margin-bottom: 2rem; }
+
+    .card {
+        background: white; padding: 2rem; border-radius: 20px;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.04);
+        max-width: 520px; margin: 0 auto 2rem;
+        border: 1px solid #eaeef4;
+    }
+    .card label { display: block; font-weight: 600; font-size: 0.85rem; margin-top: 1.2rem; margin-bottom: 0.4rem; color: #2c3e50; }
+    .card input, .card select {
+        width: 100%; padding: 0.8rem 1rem;
+        border: 1.5px solid #e0e8f0; border-radius: 10px;
+        font-size: 0.95rem; background: #fafbfc; transition: 0.2s;
+        font-family: inherit; color: #1a2634;
+    }
+    .card input:focus, .card select:focus { outline: none; border-color: #3498db; background: #fff; box-shadow: 0 0 0 3px rgba(52,152,219,0.1); }
+    .card button {
+        margin-top: 1.8rem; width: 100%; padding: 0.9rem;
+        background: linear-gradient(135deg, #27ae60, #2ecc71);
+        color: white; border: none; border-radius: 10px;
+        font-size: 0.95rem; font-weight: 700; cursor: pointer;
+        transition: all 0.2s; font-family: inherit;
+        box-shadow: 0 4px 14px rgba(39,174,96,0.3);
+    }
+    .card button:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(39,174,96,0.35); }
+
+    .session-list-container { margin-top: 2.5rem; }
+    .session-list-container h3 { font-size: 1.1rem; font-weight: 700; color: #1a2634; margin-bottom: 1.2rem; }
+    .session-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+    .session-item {
+        background: white; padding: 1.2rem 1.4rem; border-radius: 16px;
+        border: 1px solid #eaeef4;
+        display: flex; justify-content: space-between; align-items: center;
+        transition: all 0.2s;
+    }
+    .session-item:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); border-color: #d4e6f7; }
+    .session-info h4 { color: #1a2634; font-size: 0.95rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .session-info p { color: #7a8a9a; font-size: 0.82rem; }
+    .session-info p i { margin-right: 0.3rem; color: #3498db; }
+    .session-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .complete-btn {
+        display: inline-flex; align-items: center; gap: 0.35rem;
+        padding: 0.4rem 0.85rem; border: 1.5px solid #27ae60;
+        border-radius: 20px; cursor: pointer; transition: all 0.18s;
+        background: #fff; color: #27ae60;
+        font-size: 0.78rem; font-weight: 700; font-family: inherit;
+        white-space: nowrap;
+    }
+    .complete-btn:hover { background: #27ae60; color: #fff; }
+    .complete-btn.is-done {
+        background: #eefaf3; color: #1e8449; border-color: #a8dfc0;
+    }
+    .complete-btn.is-done:hover { background: #f9fefe; color: #e74c3c; border-color: #e74c3c; }
+    .delete-btn {
+        display: inline-flex; align-items: center;
+        padding: 0.4rem 0.6rem; border: 1.5px solid #f0d5d3;
+        border-radius: 20px; cursor: pointer; transition: all 0.18s;
+        background: #fff; color: #c0392b;
+        font-size: 0.82rem; font-family: inherit;
+    }
+    .delete-btn:hover { background: #e74c3c; color: #fff; border-color: #e74c3c; }
+    .completed-session { opacity: 0.65; background: #f7fbf8; border-color: #c8e6d0 !important; }
+    .completed-session .session-info h4 { text-decoration: line-through; color: #9aa5b4; }
+    .completed-session .session-info p { color: #b0c0b0; }
+    .empty-state { text-align: center; padding: 3.5rem 2rem; color: #9aa5b4; background: white; border-radius: 20px; border: 1.5px dashed #e0e8f0; }
+    .empty-state i { font-size: 2.5rem; margin-bottom: 1rem; color: #d0dae4; display: block; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ============================================================
+       TIMETABLE
+    ============================================================ */
+    .timetable { background: #f5f7fa; }
+    .timetable-controls { display: flex; gap: 0.8rem; justify-content: flex-end; margin-bottom: 1.5rem; }
+    .secondary-btn {
+        padding: 0.55rem 1.1rem; background: #fff; border: 1.5px solid #e0e8f0;
+        border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        color: #2c3e50; transition: all 0.2s; font-family: inherit;
+    }
+    .secondary-btn:hover { border-color: #3498db; color: #3498db; background: #f0f7ff; }
+    .table-responsive { overflow-x: auto; border-radius: 16px; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 16px; overflow: hidden; border: 1px solid #eaeef4; }
+    th, td { padding: 0.9rem 1rem; text-align: left; border-bottom: 1px solid #eaeef4; }
+    th { background: #f8fafc; font-weight: 700; font-size: 0.82rem; color: #5a6a7a; text-transform: uppercase; letter-spacing: 0.05em; }
+    td { color: #3e4e5e; font-size: 0.875rem; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafbfc; }
+    .timetable-session { background: #eef5ff; border-radius: 6px; padding: 0.3rem 0.5rem; margin: 0.2rem 0; font-size: 0.82rem; font-weight: 600; color: #2980b9; border-left: 3px solid #3498db; }
+    .timetable-session.completed { background: #eefaf3; color: #27ae60; border-left-color: #27ae60; opacity: 0.75; text-decoration: line-through; }
+
+    /* ============================================================
+       DASHBOARD
+    ============================================================ */
+    .dashboard { background: #f5f7fa; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+    .stat-card {
+        background: white; padding: 1.4rem; border-radius: 18px;
+        border: 1px solid #eaeef4; display: flex; align-items: center; gap: 1rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .stat-icon.blue { background: #eef5ff; } .stat-icon.blue i { color: #3498db; }
+    .stat-icon.green { background: #eefaf3; } .stat-icon.green i { color: #27ae60; }
+    .stat-icon.orange { background: #fff8ee; } .stat-icon.orange i { color: #e67e22; }
+    .stat-icon.purple { background: #f5f0ff; } .stat-icon.purple i { color: #8e44ad; }
+    .stat-icon i { font-size: 1.3rem; }
+    .stat-info { display: flex; flex-direction: column; }
+    .stat-label { color: #9aa5b4; font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.8rem; font-weight: 800; color: #1a2634; letter-spacing: -0.02em; line-height: 1.2; }
+
+    .dash-section { background: white; padding: 1.8rem; border-radius: 20px; margin-bottom: 1.5rem; border: 1px solid #eaeef4; }
+    .dash-section h3 { font-size: 1rem; font-weight: 700; color: #1a2634; margin-bottom: 1.4rem; display: flex; align-items: center; gap: 0.5rem; }
+    .dash-section h3 i { color: #3498db; }
+
+    .progress-bars { display: flex; flex-direction: column; gap: 0.9rem; }
+    .progress-item { display: flex; align-items: center; gap: 1rem; }
+    .progress-day { width: 90px; font-weight: 600; font-size: 0.82rem; color: #5a6a7a; }
+    .progress-bar-container { flex: 1; height: 8px; background: #f0f3f7; border-radius: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, #3498db, #5dade2); border-radius: 10px; transition: width 0.5s ease; }
+    .progress-count { width: 50px; text-align: right; color: #9aa5b4; font-size: 0.78rem; font-weight: 600; }
+
+    .recent-list { display: flex; flex-direction: column; gap: 0.7rem; }
+    .recent-item { display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1rem; background: #f8fafc; border-radius: 12px; border: 1px solid #eaeef4; transition: background 0.15s; }
+    .recent-item:hover { background: #f0f5ff; }
+    .recent-subject { font-weight: 700; font-size: 0.875rem; color: #1a2634; }
+    .recent-item.completed .recent-subject { text-decoration: line-through; color: #9aa5b4; }
+    .recent-time { color: #9aa5b4; font-size: 0.8rem; }
+    .recent-time i { margin-right: 0.3rem; color: #b0bac5; }
+    .recent-status { padding: 0.25rem 0.7rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    .status-pending { background: #fff8ee; color: #d68910; }
+    .status-completed { background: #eefaf3; color: #1e8449; }
+
+    /* ============================================================
+       ABOUT
+    ============================================================ */
+    .about { background: #f5f7fa; }
+    .about-content { max-width: 820px; margin: 0 auto; }
+    .about p { font-size: 1.05rem; margin: 1.2rem 0; color: #4a5a6a; line-height: 1.8; }
+    .about-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin-top: 2.5rem; }
+    .about-feature { text-align: center; padding: 2rem 1.5rem; background: white; border-radius: 20px; border: 1px solid #eaeef4; transition: transform 0.2s, box-shadow 0.2s; }
+    .about-feature:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0,0,0,0.07); }
+    .about-feature .af-icon { width: 56px; height: 56px; background: linear-gradient(135deg, #eef6ff, #d4eaff); border-radius: 16px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.2rem; }
+    .about-feature .af-icon i { font-size: 1.5rem; color: #3498db; }
+    .about-feature h4 { color: #1a2634; font-weight: 700; margin-bottom: 0.4rem; }
+    .about-feature p { color: #7a8a9a; font-size: 0.875rem; margin: 0; }
+
+    /* ============================================================
+       AUTH
+    ============================================================ */
+    .auth-page { background: #f5f7fa; min-height: calc(100vh - 64px); display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .auth-container {
+        display: flex; background: white; border-radius: 28px;
+        box-shadow: 0 24px 80px rgba(0,0,0,0.08);
+        overflow: hidden; width: 100%; max-width: 900px;
+        border: 1px solid #eaeef4;
+    }
+    .auth-form { flex: 1; padding: 3rem; }
+    .auth-side {
+        flex: 0 0 380px;
+        background: linear-gradient(145deg, #1a2634, #2c3e50);
+        color: white; padding: 3rem 2.5rem;
+        display: flex; flex-direction: column; justify-content: center;
+    }
+    .auth-side-badge { display: inline-flex; align-items: center; gap: 0.4rem; background: rgba(52,152,219,0.2); border: 1px solid rgba(52,152,219,0.4); color: #5dade2; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.3rem 0.7rem; border-radius: 20px; margin-bottom: 1.5rem; }
+    .auth-side h3 { font-size: 1.7rem; font-weight: 800; line-height: 1.25; margin-bottom: 1rem; letter-spacing: -0.02em; }
+    .auth-side p { font-size: 0.95rem; opacity: 0.7; line-height: 1.7; margin-bottom: 2rem; }
+    .auth-side-bullets { display: flex; flex-direction: column; gap: 0.8rem; }
+    .auth-side-bullet { display: flex; align-items: center; gap: 0.7rem; font-size: 0.875rem; opacity: 0.85; }
+    .auth-side-bullet i { color: #3498db; font-size: 0.9rem; flex-shrink: 0; }
+
+    .auth-form h2 { font-size: 1.7rem; font-weight: 800; color: #1a2634; margin-bottom: 0.4rem; letter-spacing: -0.02em; }
+    .auth-subtitle { color: #9aa5b4; margin-bottom: 2rem; font-size: 0.9rem; }
+    .auth-form label { display: block; font-weight: 600; font-size: 0.82rem; margin-top: 1.1rem; margin-bottom: 0.35rem; color: #2c3e50; }
+    .auth-form input {
+        width: 100%; padding: 0.8rem 1rem;
+        border: 1.5px solid #e0e8f0; border-radius: 10px;
+        font-size: 0.95rem; font-family: inherit; color: #1a2634;
+        background: #fafbfc; transition: 0.2s;
+    }
+    .auth-form input:focus { border-color: #3498db; outline: none; background: #fff; box-shadow: 0 0 0 3px rgba(52,152,219,0.1); }
+    .forgot { display: block; text-align: right; margin: 0.6rem 0 0; color: #3498db; text-decoration: none; font-size: 0.82rem; font-weight: 600; }
+    .forgot:hover { text-decoration: underline; }
+    .primary-btn {
+        width: 100%; padding: 0.9rem; background: #3498db; color: white;
+        border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
+        cursor: pointer; transition: all 0.2s; margin-top: 1.5rem; font-family: inherit;
+        box-shadow: 0 4px 14px rgba(52,152,219,0.3);
+    }
+    .primary-btn:hover { background: #2980b9; transform: translateY(-1px); box-shadow: 0 8px 20px rgba(52,152,219,0.35); }
+    .auth-switch { text-align: center; margin-top: 1.5rem; color: #9aa5b4; font-size: 0.875rem; }
+    .auth-switch label { display: inline !important; color: #3498db; font-weight: 700; cursor: pointer; margin-left: 0.3rem; }
+    .auth-switch label:hover { text-decoration: underline; }
+
+
+    /* ============================================================
+       REVIEWS SECTION
+    ============================================================ */
+    .reviews-section {
+        background: #f5f7fa;
+        padding: 5rem 2rem;
+        text-align: center;
+        border-top: 1px solid #eaeef4;
+    }
+    .reviews-section .section-label { margin-bottom: 0.7rem; }
+    .reviews-section h2 {
+        font-size: 2rem; font-weight: 800; color: #1a2634;
+        margin-bottom: 0.8rem; letter-spacing: -0.02em;
+    }
+    .reviews-section > p {
+        color: #3a4a5a; max-width: 580px; margin: 0 auto 3rem;
+        font-size: 1rem; font-weight: 500; line-height: 1.7;
+    }
+
+    /* Scrolling track */
+    .reviews-wrapper {
+        overflow: hidden;
+        position: relative;
+        mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+        -webkit-mask-image: linear-gradient(90deg, transparent, black 6%, black 94%, transparent);
+    }
+    .reviews-track {
+        display: flex;
+        gap: 1.4rem;
+        width: fit-content;
+        animation: scrollReviews 40s linear infinite;
+        padding: 1rem 0.5rem 1.5rem;
+    }
+    .reviews-track:hover { animation-play-state: paused; }
+    @keyframes scrollReviews {
+        0%   { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+
+    /* Individual card */
+    .review-card {
+        background: #fff;
+        border-radius: 20px;
+        padding: 2rem;
+        width: 340px;
+        flex-shrink: 0;
+        border: 1px solid #eaeef4;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        text-align: left;
+        position: relative;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .review-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 16px 40px rgba(0,0,0,0.1);
+    }
+    .review-quote-icon {
+        position: absolute;
+        top: 1.4rem; right: 1.6rem;
+        font-size: 2.5rem;
+        color: #e8f0fb;
+        line-height: 1;
+        font-family: Georgia, serif;
+        font-weight: 700;
+    }
+    .review-header {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1.2rem;
+    }
+    .review-avatar {
+        width: 54px; height: 54px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid #eef5ff;
+        flex-shrink: 0;
+    }
+    .review-author-name {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #1a2634;
+        margin-bottom: 0.15rem;
+    }
+    .review-author-role {
+        font-size: 0.78rem;
+        color: #9aa5b4;
+        font-weight: 500;
+    }
+    .review-stars {
+        display: flex;
+        gap: 0.15rem;
+        margin-bottom: 1rem;
+    }
+    .review-stars i { color: #f5a623; font-size: 0.85rem; }
+    .review-text {
+        font-size: 0.9rem;
+        color: #3a4a5a;
+        line-height: 1.75;
+        font-style: italic;
+    }
+    .review-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 1.2rem;
+        background: #f0f7ff;
+        color: #3498db;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 0.25rem 0.6rem;
+        border-radius: 20px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .review-badge i { font-size: 0.65rem; }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+        background: #0d0d0d;
+        color: #aab0b8;
+        padding: 4rem 2rem 2rem;
+        margin-top: auto;
+    }
+    .footer-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1.4fr;
+        gap: 3rem;
+        max-width: 1200px;
+        margin: 0 auto 3rem;
+    }
+    .footer-logo { font-size: 1.35rem; font-weight: 800; color: #fff; margin-bottom: 0.8rem; letter-spacing: -0.02em; }
+    .footer-brand p { font-size: 0.9rem; line-height: 1.75; color: #6a7280; max-width: 260px; }
+    .footer-store { display: flex; gap: 0.7rem; margin-top: 1.4rem; flex-wrap: wrap; }
+    .store-badge { display: flex; align-items: center; gap: 0.55rem; background: #1a1a1a; border: 1px solid #2a2a2a; padding: 0.5rem 0.9rem; border-radius: 10px; text-decoration: none; transition: border-color 0.2s, background 0.2s; }
+    .store-badge:hover { border-color: #3498db; background: #1a2530; }
+    .store-badge i { font-size: 1.2rem; color: #fff; }
+    .store-badge .store-sub { font-size: 0.6rem; color: #6a7280; display: block; }
+    .store-badge .store-name { font-size: 0.82rem; color: #fff; font-weight: 700; display: block; }
+    .footer-socials { display: flex; gap: 0.6rem; margin-top: 1.4rem; }
+    .footer-socials a { width: 36px; height: 36px; border-radius: 10px; background: #1a1a1a; border: 1px solid #2a2a2a; display: flex; align-items: center; justify-content: center; color: #6a7280; font-size: 0.85rem; transition: all 0.2s; text-decoration: none; }
+    .footer-socials a:hover { background: #3498db; border-color: #3498db; color: #fff; }
+    .footer-col h4 { color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1.2rem; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; }
+    .footer-col ul li a { color: #6a7280; text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+    .footer-col ul li a:hover { color: #fff; }
+    .footer-newsletter h4 { color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .footer-newsletter > p { font-size: 0.85rem; color: #6a7280; margin-bottom: 1rem; line-height: 1.6; }
+    .newsletter-form { display: flex; gap: 0.5rem; }
+    .newsletter-form input { flex: 1; padding: 0.65rem 0.9rem; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; color: #fff; font-size: 0.875rem; outline: none; font-family: inherit; }
+    .newsletter-form input::placeholder { color: #3a4250; }
+    .newsletter-form input:focus { border-color: #3498db; }
+    .newsletter-form button { padding: 0.65rem 1rem; background: #3498db; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 0.875rem; transition: background 0.2s; }
+    .newsletter-form button:hover { background: #2980b9; }
+    .footer-divider { border: none; border-top: 1px solid #1a1a1a; max-width: 1200px; margin: 0 auto 1.5rem; }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; gap: 1rem; }
+    .footer-bottom p { font-size: 0.82rem; color: #3a4250; }
+    .footer-bottom-links { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .footer-bottom-links a { font-size: 0.82rem; color: #3a4250; text-decoration: none; transition: color 0.2s; }
+    .footer-bottom-links a:hover { color: #fff; }
+
+    /* ============================================================
+       Q&A / FAQ SECTION
+    ============================================================ */
+    .faq-section {
+        background: #fff;
+        padding: 5rem 2rem;
+        border-top: 1px solid #eaeef4;
+    }
+    .faq-inner {
+        max-width: 820px;
+        margin: 0 auto;
+    }
+    .faq-section .section-label {
+        display: inline-flex; align-items: center; gap: 0.4rem;
+        background: #eef6ff; color: #3498db;
+        font-size: 0.78rem; font-weight: 700;
+        letter-spacing: 0.08em; text-transform: uppercase;
+        padding: 0.35rem 0.9rem; border-radius: 20px;
+        margin-bottom: 0.8rem; border: 1px solid #d0e8fb;
+    }
+    .faq-section h2 {
+        font-size: 2rem; font-weight: 800; color: #1a2634;
+        margin-bottom: 0.7rem; letter-spacing: -0.02em;
+    }
+    .faq-section > .faq-inner > p {
+        color: #3a4a5a; font-size: 1rem; margin-bottom: 3rem; line-height: 1.7;
+    }
+    .faq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .faq-item {
+        border: 1.5px solid #eaeef4;
+        border-radius: 16px;
+        overflow: hidden;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        background: #fff;
+    }
+    .faq-item.open {
+        border-color: #3498db;
+        box-shadow: 0 4px 20px rgba(52,152,219,0.08);
+    }
+    .faq-question {
+        width: 100%; background: none; border: none;
+        padding: 1.25rem 1.5rem;
+        display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+        cursor: pointer; text-align: left; font-family: inherit;
+        font-size: 0.975rem; font-weight: 700; color: #1a2634;
+        transition: background 0.15s;
+    }
+    .faq-question:hover { background: #f8fafc; }
+    .faq-item.open .faq-question { color: #2980b9; background: #f0f7ff; }
+    .faq-chevron {
+        flex-shrink: 0;
+        width: 28px; height: 28px; border-radius: 50%;
+        background: #f0f3f7; display: flex; align-items: center; justify-content: center;
+        transition: transform 0.25s, background 0.2s;
+        font-size: 0.75rem; color: #5a6a7a;
+    }
+    .faq-item.open .faq-chevron { transform: rotate(180deg); background: #3498db; color: #fff; }
+    .faq-answer {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.35s ease, padding 0.25s;
+        padding: 0 1.5rem;
+    }
+    .faq-answer-inner {
+        padding-bottom: 1.3rem;
+        color: #4a5a6a;
+        font-size: 0.9rem;
+        line-height: 1.8;
+        border-top: 1px solid #f0f3f7;
+        padding-top: 1rem;
+    }
+    .faq-answer-inner a { color: #3498db; font-weight: 600; text-decoration: none; }
+    .faq-answer-inner a:hover { text-decoration: underline; }
+    .faq-item.open .faq-answer { max-height: 400px; }
+    .faq-still-need {
+        margin-top: 3rem;
+        background: linear-gradient(135deg, #1a2634, #2c3e50);
+        border-radius: 20px;
+        padding: 2.5rem;
+        text-align: center;
+        color: #fff;
+    }
+    .faq-still-need h3 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .faq-still-need p { font-size: 0.9rem; opacity: 0.7; margin-bottom: 1.5rem; line-height: 1.65; }
+    .faq-contact-btn {
+        display: inline-flex; align-items: center; gap: 0.5rem;
+        background: #3498db; color: #fff; padding: 0.75rem 1.8rem;
+        border-radius: 10px; font-weight: 700; font-size: 0.9rem;
+        text-decoration: none; transition: background 0.2s, transform 0.15s;
+        border: none; cursor: pointer; font-family: inherit;
+    }
+    .faq-contact-btn:hover { background: #2980b9; transform: translateY(-1px); }
+
+    /* ============================================================
+       NOTIFICATIONS
+    ============================================================ */
+    @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 900px) {
+        header { padding: 0 1.5rem; }
+        .features-row { grid-template-columns: 1fr; }
+        .auth-container { flex-direction: column; }
+        .auth-side { flex: none; }
+        .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    }
+    @media (max-width: 640px) {
+        header { height: auto; padding: 1rem 1.2rem; flex-wrap: wrap; gap: 0.8rem; }
+        nav { gap: 0.1rem; flex-wrap: wrap; }
+        .hero { padding: 3rem 1.2rem 2rem; }
+        .hero-actions { flex-direction: column; align-items: center; }
+        .stats-bar { flex-wrap: wrap; }
+        .stats-bar-item { min-width: 50%; border-bottom: 1px solid #eaeef4; }
+        .footer-grid { grid-template-columns: 1fr; }
+        .footer-bottom { flex-direction: column; text-align: center; }
+        .footer-bottom-links { justify-content: center; }
+        .auth-form { padding: 2rem 1.5rem; }
+    }
+    </style>
+</head>
+<body>
+
+<!-- Radio page switchers -->
+<input type="radio" name="page" id="home" checked>
+<input type="radio" name="page" id="planner">
+<input type="radio" name="page" id="timetable">
+<input type="radio" name="page" id="dashboard">
+<input type="radio" name="page" id="about">
+<input type="radio" name="page" id="login">
+<input type="radio" name="page" id="register">
+
+<!-- ============================================================ HEADER -->
+<header>
+    <div class="logo">Study Planner</div>
+    <nav>
+        <label for="home">Home</label>
+        <label for="planner">Planner</label>
+        <label for="timetable">Timetable</label>
+        <label for="dashboard">Dashboard</label>
+        <label for="about">About</label>
+        <div class="nav-divider"></div>
+        <label for="login" class="btn-login login-btn">Log in</label>
+        <label for="register" class="btn-signup signup-btn">Sign Up</label>
+        <div class="user-profile hidden" id="userProfile" onclick="planner.toggleProfileDropdown()">
+            <img src="https://i.pravatar.cc/80?img=7" alt="User">
+            <span class="up-name" id="userNameDisplay">Alex</span>
+            <i class="fas fa-chevron-down profile-chevron"></i>
+            <div class="profile-dropdown" id="profileDropdown">
+                <div class="pd-header">
+                    <img src="https://i.pravatar.cc/80?img=7" alt="User">
+                    <div>
+                        <div class="pd-header-name" id="pdName">Alex</div>
+                        <div class="pd-header-email" id="pdEmail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="40212c2538003334352439302c212e2e25326e232f2d">[email&#160;protected]</a></div>
+                        <span class="pd-header-badge">Student</span>
+                    </div>
+                </div>
+                <div class="pd-stats">
+                    <div class="pd-stat"><div class="pd-stat-val" id="pdTotal">0</div><div class="pd-stat-lbl">Sessions</div></div>
+                    <div class="pd-stat"><div class="pd-stat-val" id="pdDone">0</div><div class="pd-stat-lbl">Done</div></div>
+                    <div class="pd-stat"><div class="pd-stat-val" id="pdRate">0%</div><div class="pd-stat-lbl">Rate</div></div>
+                </div>
+                <div class="pd-menu">
+                    <a class="pd-menu-item" onclick="document.getElementById('dashboard').checked=true;planner.closeProfileDropdown()">
+                        <span class="pd-icon"><i class="fas fa-chart-bar"></i></span> My Dashboard
+                    </a>
+                    <a class="pd-menu-item" onclick="document.getElementById('planner').checked=true;planner.closeProfileDropdown()">
+                        <span class="pd-icon"><i class="fas fa-calendar-plus"></i></span> Planner
+                    </a>
+                    <a class="pd-menu-item" onclick="document.getElementById('timetable').checked=true;planner.closeProfileDropdown()">
+                        <span class="pd-icon"><i class="fas fa-calendar-alt"></i></span> Timetable
+                    </a>
+                    <div class="pd-divider"></div>
+                    <a class="pd-menu-item" href="#"><span class="pd-icon"><i class="fas fa-cog"></i></span> Settings</a>
+                    <div class="pd-divider"></div>
+                    <a class="pd-menu-item danger" onclick="planner.logout()">
+                        <span class="pd-icon"><i class="fas fa-sign-out-alt"></i></span> Log Out
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<main>
+
+<!-- ============================================================ HOME -->
+<section class="page home">
+
+    <!-- University strip -->
+    <div class="uni-strip">
+        <p class="uni-strip-label">Trusted by students from the world's top universities</p>
+        <div class="uni-scroll-wrapper">
+            <div class="uni-scroll-track">
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/MIT_logo.svg/200px-MIT_logo.svg.png" alt="MIT"><span>MIT</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Harvard_University_logo.svg/200px-Harvard_University_logo.svg.png" alt="Harvard"><span>Harvard</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Stanford_Cardinal_logo.svg/200px-Stanford_Cardinal_logo.svg.png" alt="Stanford"><span>Stanford</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Oxford-University-Circlet.svg/120px-Oxford-University-Circlet.svg.png" alt="Oxford"><span>Oxford</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Cambridge_University_crest_-_flatcolour.svg/120px-Cambridge_University_crest_-_flatcolour.svg.png" alt="Cambridge"><span>Cambridge</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Princeton_seal.svg/120px-Princeton_seal.svg.png" alt="Princeton"><span>Princeton</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Yale_University_Shield_1.svg/120px-Yale_University_Shield_1.svg.png" alt="Yale"><span>Yale</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Caltech_seal.svg/120px-Caltech_seal.svg.png" alt="Caltech"><span>Caltech</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Columbia_University_shield.svg/120px-Columbia_University_shield.svg.png" alt="Columbia"><span>Columbia</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/UCL_Logo.svg/200px-UCL_Logo.svg.png" alt="UCL"><span>UCL</span></div>
+                <!-- duplicate for seamless loop -->
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/MIT_logo.svg/200px-MIT_logo.svg.png" alt="MIT"><span>MIT</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Harvard_University_logo.svg/200px-Harvard_University_logo.svg.png" alt="Harvard"><span>Harvard</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Stanford_Cardinal_logo.svg/200px-Stanford_Cardinal_logo.svg.png" alt="Stanford"><span>Stanford</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Oxford-University-Circlet.svg/120px-Oxford-University-Circlet.svg.png" alt="Oxford"><span>Oxford</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Cambridge_University_crest_-_flatcolour.svg/120px-Cambridge_University_crest_-_flatcolour.svg.png" alt="Cambridge"><span>Cambridge</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Princeton_seal.svg/120px-Princeton_seal.svg.png" alt="Princeton"><span>Princeton</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Yale_University_Shield_1.svg/120px-Yale_University_Shield_1.svg.png" alt="Yale"><span>Yale</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Caltech_seal.svg/120px-Caltech_seal.svg.png" alt="Caltech"><span>Caltech</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/Columbia_University_shield.svg/120px-Columbia_University_shield.svg.png" alt="Columbia"><span>Columbia</span></div>
+                <div class="uni-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/UCL_Logo.svg/200px-UCL_Logo.svg.png" alt="UCL"><span>UCL</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero">
+        <div class="hero-eyebrow"><i class="fas fa-star"></i> #1 Student Productivity Tool</div>
+        <h1>The Ultimate Student<br>Productivity Tool</h1>
+        <p>Plan smarter, stay organized, and take control of your academic life. Study Planner helps you manage time, reduce stress, and achieve better results.</p>
+        <div class="hero-actions">
+            <label for="register" class="cta-primary"><i class="fas fa-rocket"></i> Get Started Free</label>
+            <label for="about" class="cta-secondary"><i class="fas fa-play-circle"></i> See How It Works</label>
+        </div>
+    </div>
+
+    <!-- Trusted by / avatars -->
+    <div class="social-proof">
+        <p class="social-proof-label">Trusted by students worldwide</p>
+        <div class="avatar-stack-wrapper">
+            <div class="avatar-track">
+                <img src="https://i.pravatar.cc/80?img=1" alt="student">
+                <img src="https://i.pravatar.cc/80?img=2" alt="student">
+                <img src="https://i.pravatar.cc/80?img=3" alt="student">
+                <img src="https://i.pravatar.cc/80?img=5" alt="student">
+                <img src="https://i.pravatar.cc/80?img=6" alt="student">
+                <img src="https://i.pravatar.cc/80?img=8" alt="student">
+                <img src="https://i.pravatar.cc/80?img=9" alt="student">
+                <!-- duplicate -->
+                <img src="https://i.pravatar.cc/80?img=1" alt="student">
+                <img src="https://i.pravatar.cc/80?img=2" alt="student">
+                <img src="https://i.pravatar.cc/80?img=3" alt="student">
+                <img src="https://i.pravatar.cc/80?img=5" alt="student">
+                <img src="https://i.pravatar.cc/80?img=6" alt="student">
+                <img src="https://i.pravatar.cc/80?img=8" alt="student">
+                <img src="https://i.pravatar.cc/80?img=9" alt="student">
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+        <div class="stats-bar-item"><div class="stats-bar-val">50K+</div><div class="stats-bar-lbl">Active Students</div></div>
+        <div class="stats-bar-item"><div class="stats-bar-val">200K+</div><div class="stats-bar-lbl">Sessions Planned</div></div>
+        <div class="stats-bar-item"><div class="stats-bar-val">95%</div><div class="stats-bar-lbl">Satisfaction Rate</div></div>
+        <div class="stats-bar-item"><div class="stats-bar-val">4.9 ★</div><div class="stats-bar-lbl">Average Rating</div></div>
+    </div>
+
+    <!-- Feature cards -->
+    <div class="features-row">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fas fa-tasks"></i></div>
+            <h3>Smart Session Planning</h3>
+            <p>Organize study sessions by subject, day, and time. Build your perfect weekly routine with just a few clicks.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+            <h3>Progress Tracking</h3>
+            <p>Monitor completion rates, view weekly breakdowns, and stay motivated with a real-time dashboard.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="fas fa-calendar-alt"></i></div>
+            <h3>Visual Timetable</h3>
+            <p>See your entire week at a glance with a clean, color-coded timetable that updates instantly.</p>
+        </div>
+    </div>
+
+    <!-- Showcase images -->
+    <div class="showcase-section">
+        <p class="section-label">In Action</p>
+        <h2>See how students stay organized</h2>
+        <p>Plan your studies, track your progress, and stay focused — whether you're on your laptop or phone.</p>
+        <div class="showcase-grid">
+
+            <!-- Hero — full width top -->
+            <div class="showcase-hero">
+                <img src="https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=1200&q=85" alt="Quiet library study space">
+                <div class="showcase-hero-caption">
+                    <span>A space to focus</span>
+                    <p>Build the habit of deep, distraction-free study</p>
+                </div>
+            </div>
+
+            <!-- Three thumbnails below -->
+            <div class="showcase-thumb">
+                <img src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=600&q=80" alt="Weekly planning">
+                <div class="showcase-thumb-caption"><span>Weekly planning</span></div>
+            </div>
+            <div class="showcase-thumb">
+                <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=600&q=80" alt="Organised resources">
+                <div class="showcase-thumb-caption"><span>Organised resources</span></div>
+            </div>
+            <div class="showcase-thumb">
+                <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80" alt="Track your progress">
+                <div class="showcase-thumb-caption"><span>Track your progress</span></div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <div class="reviews-section">
+        <p class="section-label">Student Reviews</p>
+        <h2>Loved by students worldwide</h2>
+        <p>Join thousands of students who have transformed the way they study, stay organised, and achieve their academic goals.</p>
+        <div class="reviews-wrapper">
+        <div class="reviews-track">
+
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=11" alt="James A.">
+                    <div>
+                        <div class="review-author-name">James A.</div>
+                        <div class="review-author-role">First Year University Student, Australia</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"I can't believe how my grades used to suffer from missing assignments. Study Planner has made a huge difference — I never miss a session now."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=47" alt="Ayesha P.">
+                    <div>
+                        <div class="review-author-name">Ayesha P.</div>
+                        <div class="review-author-role">A-Levels Student, UK</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The timetable view is a game changer. It helps me stay focused during study sessions and get more done in less time."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=15" alt="Marcus T.">
+                    <div>
+                        <div class="review-author-name">Marcus T.</div>
+                        <div class="review-author-role">Medical Student, USA</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"I've tried every planner app out there. Study Planner is the cleanest and most intuitive by far. My study consistency went from 40% to 90%."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Top Reviewer</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=44" alt="Priya S.">
+                    <div>
+                        <div class="review-author-name">Priya S.</div>
+                        <div class="review-author-role">Engineering Student, India</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The progress dashboard keeps me accountable. Seeing my completion rate go up every week is genuinely motivating."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=12" alt="Liam O.">
+                    <div>
+                        <div class="review-author-name">Liam O.</div>
+                        <div class="review-author-role">High School Senior, Canada</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Exam season used to be chaos. Now I plan two weeks ahead and actually feel in control. Couldn't recommend it more."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=49" alt="Sofia M.">
+                    <div>
+                        <div class="review-author-name">Sofia M.</div>
+                        <div class="review-author-role">Law Student, Spain</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The weekly timetable is exactly what I needed. I can see my whole week at a glance and adjust on the fly. Absolutely love it."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Power User</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=18" alt="David K.">
+                    <div>
+                        <div class="review-author-name">David K.</div>
+                        <div class="review-author-role">Computer Science, Germany</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Simple, fast, and effective. I set up my entire semester in 10 minutes. The dashboard stats are super satisfying to watch grow."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=45" alt="Amara N.">
+                    <div>
+                        <div class="review-author-name">Amara N.</div>
+                        <div class="review-author-role">Undergraduate, Nigeria</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Finally a planner that doesn't overcomplicate things. It's clean, beautiful, and actually helps me study better every single day."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=11" alt="James A.">
+                    <div>
+                        <div class="review-author-name">James A.</div>
+                        <div class="review-author-role">First Year University Student, Australia</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"I can't believe how my grades used to suffer from missing assignments. Study Planner has made a huge difference — I never miss a session now."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=47" alt="Ayesha P.">
+                    <div>
+                        <div class="review-author-name">Ayesha P.</div>
+                        <div class="review-author-role">A-Levels Student, UK</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The timetable view is a game changer. It helps me stay focused during study sessions and get more done in less time."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=15" alt="Marcus T.">
+                    <div>
+                        <div class="review-author-name">Marcus T.</div>
+                        <div class="review-author-role">Medical Student, USA</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"I've tried every planner app out there. Study Planner is the cleanest and most intuitive by far. My study consistency went from 40% to 90%."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Top Reviewer</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=44" alt="Priya S.">
+                    <div>
+                        <div class="review-author-name">Priya S.</div>
+                        <div class="review-author-role">Engineering Student, India</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The progress dashboard keeps me accountable. Seeing my completion rate go up every week is genuinely motivating."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=12" alt="Liam O.">
+                    <div>
+                        <div class="review-author-name">Liam O.</div>
+                        <div class="review-author-role">High School Senior, Canada</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Exam season used to be chaos. Now I plan two weeks ahead and actually feel in control. Couldn't recommend it more."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=49" alt="Sofia M.">
+                    <div>
+                        <div class="review-author-name">Sofia M.</div>
+                        <div class="review-author-role">Law Student, Spain</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"The weekly timetable is exactly what I needed. I can see my whole week at a glance and adjust on the fly. Absolutely love it."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Power User</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=18" alt="David K.">
+                    <div>
+                        <div class="review-author-name">David K.</div>
+                        <div class="review-author-role">Computer Science, Germany</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Simple, fast, and effective. I set up my entire semester in 10 minutes. The dashboard stats are super satisfying to watch grow."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+            <div class="review-card">
+                <div class="review-quote-icon">"</div>
+                <div class="review-header">
+                    <img class="review-avatar" src="https://i.pravatar.cc/80?img=45" alt="Amara N.">
+                    <div>
+                        <div class="review-author-name">Amara N.</div>
+                        <div class="review-author-role">Undergraduate, Nigeria</div>
+                    </div>
+                </div>
+                <div class="review-stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
+                <p class="review-text">"Finally a planner that doesn't overcomplicate things. It's clean, beautiful, and actually helps me study better every single day."</p>
+                <span class="review-badge"><i class="fas fa-check-circle"></i> Verified Student</span>
+            </div>
+        </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ FAQ / Q&A -->
+    <div class="faq-section">
+        <div class="faq-inner">
+            <span class="section-label"><i class="fas fa-question-circle"></i> FAQ</span>
+            <h2>Questions &amp; Answers</h2>
+            <p>Everything you need to know about Study Planner. Can't find your answer? Reach out to us.</p>
+
+            <div class="faq-list">
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        Is Study Planner free to use?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Yes — Study Planner is completely free. There are no hidden fees, no credit card required, and no premium tier to unlock core features. Just create an account and start planning.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        Can I use the same account on both the mobile app and the website?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Absolutely. Your account is stored in a shared database, so any session you create on the mobile app will instantly appear on the website and vice versa. Just log in with the same email and password on any device.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        How do I create a study session?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Log in, then head to the <strong>Planner</strong> page from the navigation bar. Enter a subject name, choose a day of the week, pick a time, and hit <em>Add Session</em>. Your session will appear in the Planner list, the Timetable, and your Dashboard — and syncs to the mobile app automatically.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        Will my sessions show up in the Timetable?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Yes. Every session you add is immediately reflected in the <strong>Timetable</strong> view, which shows your entire week in a grid format. You can also hit the <em>Refresh</em> button on the Timetable page to force a sync at any time.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        How is my password stored? Is it safe?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Your password is never stored in plain text. We hash it using SHA-256 before saving it to the database, so even we cannot read it. We recommend using a unique password you don't use elsewhere.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        Can I delete a session I no longer need?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Yes. In the <strong>Planner</strong> page, each session has a red trash icon on the right. Clicking it permanently removes the session from the database and updates the Timetable and Dashboard instantly.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        Does my login stay active when I refresh the page?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        Yes. After you log in, your session is saved locally in the browser so you stay logged in across page refreshes and new tabs. You can manually log out using the profile menu at the top right whenever you're ready.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        I signed up on the mobile app — do I need to register again on the website?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        No. Both the mobile app and the website share the exact same database. If you already have an account on the mobile app, simply go to <strong>Log in</strong> on the website and enter the same email and password. Your account and all your sessions will be right there.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        What devices and browsers does Study Planner support?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        The website works on any modern browser — Chrome, Firefox, Safari, Edge — on desktop, tablet, or phone. The mobile app is available separately for Android and iOS. Both sync to the same account.
+                    </div></div>
+                </div>
+
+                <div class="faq-item">
+                    <button class="faq-question" onclick="toggleFaq(this)">
+                        I forgot my password. What do I do?
+                        <span class="faq-chevron"><i class="fas fa-chevron-down"></i></span>
+                    </button>
+                    <div class="faq-answer"><div class="faq-answer-inner">
+                        A self-service password reset feature is coming soon. In the meantime, please contact us using the button below and we'll help you regain access to your account as quickly as possible.
+                    </div></div>
+                </div>
+
+            </div><!-- /.faq-list -->
+
+            <div class="faq-still-need">
+                <h3>Still have a question?</h3>
+                <p>Our team is happy to help. Drop us a message and we'll get back to you within 24 hours.</p>
+                <a href="mailto:support@studyplanner.app" class="faq-contact-btn">
+                    <i class="fas fa-envelope"></i> Contact Support
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+</section>
+
+<!-- ============================================================ PLANNER -->
+<section class="page planner">
+    <div class="page-inner">
+        <h1 class="page-heading"><i class="fas fa-plus-circle" style="color:#3498db"></i> Add Study Session</h1>
+        <p class="page-subheading">Schedule your study sessions and stay on top of your workload.</p>
+        <form class="card" id="sessionForm">
+            <label>Subject</label>
+            <input type="text" id="subjectInput" placeholder="e.g. Mathematics" required>
+            <label>Day</label>
+            <select id="daySelect" required>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+                <option value="Sunday">Sunday</option>
+            </select>
+            <label>Time</label>
+            <input type="time" id="timeInput" required>
+            <button type="submit" id="addSessionBtn"><i class="fas fa-save"></i> &nbsp;Add Session</button>
+        </form>
+        <div class="session-list-container">
+            <h3><i class="fas fa-list" style="color:#3498db;margin-right:0.5rem"></i>Your Study Sessions</h3>
+            <div id="sessionList" class="session-list"></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ TIMETABLE -->
+<section class="page timetable">
+    <div class="page-inner">
+        <h1 class="page-heading"><i class="fas fa-calendar-alt" style="color:#3498db"></i> Weekly Timetable</h1>
+        <p class="page-subheading">A full view of your study week at a glance.</p>
+        <div class="timetable-controls">
+            <button type="button" id="clearAllBtn" class="secondary-btn"><i class="fas fa-trash"></i> Clear All</button>
+            <button type="button" id="refreshTimetableBtn" class="secondary-btn"><i class="fas fa-sync"></i> Refresh</button>
+        </div>
+        <div class="table-responsive">
+            <table id="timetableTable">
+                <thead>
+                    <tr>
+                        <th>Time</th><th>Monday</th><th>Tuesday</th><th>Wednesday</th>
+                        <th>Thursday</th><th>Friday</th><th>Saturday</th><th>Sunday</th>
+                    </tr>
+                </thead>
+                <tbody id="timetableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ DASHBOARD -->
+<section class="page dashboard">
+    <div class="page-inner">
+        <h1 class="page-heading"><i class="fas fa-chart-bar" style="color:#3498db"></i> Progress Dashboard</h1>
+        <p class="page-subheading">Track your study habits and stay motivated.</p>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-calendar-check"></i></div><div class="stat-info"><span class="stat-label">Total Sessions</span><span class="stat-value" id="totalSessions">0</span></div></div>
+            <div class="stat-card"><div class="stat-icon green"><i class="fas fa-check-circle"></i></div><div class="stat-info"><span class="stat-label">Completed</span><span class="stat-value" id="completedSessions">0</span></div></div>
+            <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-clock"></i></div><div class="stat-info"><span class="stat-label">Pending</span><span class="stat-value" id="pendingSessions">0</span></div></div>
+            <div class="stat-card"><div class="stat-icon purple"><i class="fas fa-trophy"></i></div><div class="stat-info"><span class="stat-label">Completion Rate</span><span class="stat-value" id="completionRate">0%</span></div></div>
+        </div>
+        <div class="dash-section">
+            <h3><i class="fas fa-chart-bar"></i> Weekly Progress</h3>
+            <div class="progress-bars">
+                <div class="progress-item"><span class="progress-day">Monday</span><div class="progress-bar-container"><div class="progress-bar" id="monProgress" style="width:0%"></div></div><span class="progress-count" id="monCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Tuesday</span><div class="progress-bar-container"><div class="progress-bar" id="tueProgress" style="width:0%"></div></div><span class="progress-count" id="tueCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Wednesday</span><div class="progress-bar-container"><div class="progress-bar" id="wedProgress" style="width:0%"></div></div><span class="progress-count" id="wedCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Thursday</span><div class="progress-bar-container"><div class="progress-bar" id="thuProgress" style="width:0%"></div></div><span class="progress-count" id="thuCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Friday</span><div class="progress-bar-container"><div class="progress-bar" id="friProgress" style="width:0%"></div></div><span class="progress-count" id="friCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Saturday</span><div class="progress-bar-container"><div class="progress-bar" id="satProgress" style="width:0%"></div></div><span class="progress-count" id="satCount">0/0</span></div>
+                <div class="progress-item"><span class="progress-day">Sunday</span><div class="progress-bar-container"><div class="progress-bar" id="sunProgress" style="width:0%"></div></div><span class="progress-count" id="sunCount">0/0</span></div>
+            </div>
+        </div>
+        <div class="dash-section">
+            <h3><i class="fas fa-history"></i> Recent Sessions</h3>
+            <div id="recentSessionsList" class="recent-list"></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ ABOUT -->
+<section class="page about">
+    <div class="page-inner">
+        <h1 class="page-heading"><i class="fas fa-info-circle" style="color:#3498db"></i> About Study Planner</h1>
+        <p class="page-subheading">Built for students who want results without the overwhelm.</p>
+        <div class="about-content">
+            <p>Study Planner is a free, all-in-one academic organizer built specifically for students. Whether you're preparing for finals or managing a busy semester, it helps you plan smarter, stay consistent, and hit your goals.</p>
+            <p>From session scheduling to progress tracking, everything is designed to reduce friction and keep you focused on what matters most — your studies.</p>
+            <div class="about-features">
+                <div class="about-feature"><div class="af-icon"><i class="fas fa-tasks"></i></div><h4>Smart Planning</h4><p>Organize sessions by subject, day, and time with ease.</p></div>
+                <div class="about-feature"><div class="af-icon"><i class="fas fa-chart-line"></i></div><h4>Progress Tracking</h4><p>Monitor your completion rate and daily study habits.</p></div>
+                <div class="about-feature"><div class="af-icon"><i class="fas fa-mobile-alt"></i></div><h4>Works Anywhere</h4><p>Fully responsive — use it on desktop, tablet, or phone.</p></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ LOGIN -->
+<section class="page auth login-page">
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-form">
+                <h2>Welcome back</h2>
+                <p class="auth-subtitle">Log in to your Study Planner account.</p>
+                <label>Email address</label>
+                <input type="email" id="loginEmail" placeholder="you@example.com">
+                <label>Password</label>
+                <input type="password" id="loginPassword" placeholder="Enter your password">
+                <a href="#" class="forgot">Forgot password?</a>
+                <button class="primary-btn" id="loginBtn">Continue</button>
+                <p class="auth-switch">Don't have an account? <label for="register">Sign up free</label></p>
+            </div>
+            <div class="auth-side">
+                <div class="auth-side-badge"><i class="fas fa-star"></i> Trusted by 50,000+ students</div>
+                <h3>Everything you need to stay on track.</h3>
+                <p>Manage your classes, track your progress, and build better study habits — all in one place.</p>
+                <div class="auth-side-bullets">
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Free to use, no credit card needed</div>
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Visual timetable & progress dashboard</div>
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Works on all devices</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================ REGISTER -->
+<section class="page auth register-page">
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-form">
+                <h2>Create your account</h2>
+                <p class="auth-subtitle">Start organizing your study life for free.</p>
+                <label>Full name</label>
+                <input type="text" id="regName" placeholder="Your full name">
+                <label>Email address</label>
+                <input type="email" id="regEmail" placeholder="you@example.com">
+                <label>Password</label>
+                <input type="password" id="regPassword" placeholder="Create a password (min. 6 chars)">
+                <label>Confirm password</label>
+                <input type="password" id="regConfirm" placeholder="Re-enter your password">
+                <button class="primary-btn" id="signupBtn">Create Account</button>
+                <p class="auth-switch">Already have an account? <label for="login">Log in</label></p>
+            </div>
+            <div class="auth-side">
+                <div class="auth-side-badge"><i class="fas fa-lock"></i> Secure & private</div>
+                <h3>Your studies, simplified.</h3>
+                <p>Join thousands of students who plan smarter and achieve more with less stress.</p>
+                <div class="auth-side-bullets">
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Instant setup, no downloads</div>
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Session planner & timetable</div>
+                    <div class="auth-side-bullet"><i class="fas fa-check-circle"></i> Trusted by students at MIT, Oxford & more</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<!-- ============================================================ FOOTER -->
+<footer>
+    <div class="footer-grid">
+        <div class="footer-brand">
+            <div class="footer-logo">Study Planner</div>
+            <p>The ultimate productivity tool for students. Plan sessions, track progress, and achieve more — all in one place.</p>
+            <div class="footer-store">
+                <a href="#" class="store-badge"><i class="fab fa-apple"></i><span><span class="store-sub">Download on the</span><span class="store-name">App Store</span></span></a>
+                <a href="#" class="store-badge"><i class="fab fa-google-play"></i><span><span class="store-sub">Get it on</span><span class="store-name">Google Play</span></span></a>
+            </div>
+            <div class="footer-socials">
+                <a href="#"><i class="fab fa-facebook-f"></i></a>
+                <a href="#"><i class="fab fa-twitter"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#"><i class="fab fa-youtube"></i></a>
+            </div>
+        </div>
+        <div class="footer-col">
+            <h4>Product</h4>
+            <ul>
+                <li><a href="#">Features</a></li>
+                <li><a href="#">Timetable</a></li>
+                <li><a href="#">Dashboard</a></li>
+                <li><a href="#">Progress Tracking</a></li>
+                <li><a href="#">Mobile App</a></li>
+            </ul>
+        </div>
+        <div class="footer-col">
+            <h4>Company</h4>
+            <ul>
+                <li><a href="#">About Us</a></li>
+                <li><a href="#">Blog</a></li>
+                <li><a href="#">Careers</a></li>
+                <li><a href="#">Press Kit</a></li>
+                <li><a href="#">Contact</a></li>
+            </ul>
+        </div>
+        <div class="footer-newsletter">
+            <h4>Stay Updated</h4>
+            <p>Study tips, new features, and productivity guides — straight to your inbox.</p>
+            <div class="newsletter-form">
+                <input type="email" placeholder="Your email address">
+                <button type="button"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+    <hr class="footer-divider">
+    <div class="footer-bottom">
+        <p>© 2026 Study Planner. All rights reserved.</p>
+        <div class="footer-bottom-links">
+            <a href="#">Privacy Policy</a>
+            <a href="#">Terms of Service</a>
+            <a href="#">Cookie Settings</a>
+            <a href="#">Accessibility</a>
+        </div>
+    </div>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+<script>
+class StudyPlanner {
+    constructor() {
+        this.sessions = [];
+        this.currentUser = null;
+        this.init();
+    }
+
+    init() {
+        this.setupEventListeners();
+        // Restore session if user was previously logged in
+        const savedId   = localStorage.getItem('user_id');
+        const savedName = localStorage.getItem('full_name');
+        const savedEmail= localStorage.getItem('email');
+        if (savedId && savedName) {
+            this.setLoggedIn(savedName, savedEmail || '');
+        } else {
+            this.renderSessions();
+            this.renderTimetable();
+            this.updateDashboard();
+        }
+    }
+
+    setupEventListeners() {
+        document.getElementById('sessionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const subject = document.getElementById('subjectInput').value.trim();
+            const day     = document.getElementById('daySelect').value;
+            const time    = document.getElementById('timeInput').value;
+            if (subject && day && time) { this.addSession({ subject, day, time }); e.target.reset(); }
+        });
+        document.getElementById('clearAllBtn').addEventListener('click', () => this.clearAllSessions());
+        document.getElementById('refreshTimetableBtn').addEventListener('click', () => {
+            this.renderTimetable();
+            this.showNotification('Timetable refreshed', 'info');
+        });
+        document.getElementById('loginBtn').addEventListener('click', (e) => { e.preventDefault(); this.handleLogin(); });
+        document.getElementById('signupBtn').addEventListener('click', (e) => { e.preventDefault(); this.handleSignup(); });
+    }
+
+    handleLogin() {
+        const email    = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        if (!email || !password)  { this.showNotification('Please enter both email and password', 'warning'); return; }
+        if (!email.includes('@')) { this.showNotification('Please enter a valid email address', 'warning'); return; }
+        if (password.length < 6)  { this.showNotification('Password must be at least 6 characters', 'warning'); return; }
+
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true;
+        btn.textContent = 'Logging in…';
+
+        fetch('http://localhost/study_planner/login.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                localStorage.setItem('user_id',   data.user_id);
+                localStorage.setItem('full_name', data.full_name);
+                localStorage.setItem('email',     email);
+                this.setLoggedIn(data.full_name, email);
+                this.showNotification(`Welcome back, ${data.full_name}!`, 'success');
+                document.getElementById('loginEmail').value    = '';
+                document.getElementById('loginPassword').value = '';
+                document.getElementById('home').checked = true;
+                this.fetchSessions();
+            } else {
+                this.showNotification(data.message || 'Login failed', 'error');
+            }
+        })
+        .catch(() => this.showNotification('Could not reach server. Is XAMPP running?', 'error'))
+        .finally(() => { btn.disabled = false; btn.textContent = 'Continue'; });
+    }
+
+    handleSignup() {
+        const name     = document.getElementById('regName').value.trim();
+        const email    = document.getElementById('regEmail').value.trim();
+        const password = document.getElementById('regPassword').value;
+        const confirm  = document.getElementById('regConfirm').value;
+        if (!name || !email || !password || !confirm) { this.showNotification('Please fill in all fields', 'warning'); return; }
+        if (!email.includes('@'))  { this.showNotification('Please enter a valid email address', 'warning'); return; }
+        if (password !== confirm)  { this.showNotification('Passwords do not match!', 'warning'); return; }
+        if (password.length < 6)   { this.showNotification('Password must be at least 6 characters', 'warning'); return; }
+
+        const btn = document.getElementById('signupBtn');
+        btn.disabled = true;
+        btn.textContent = 'Creating account…';
+
+        fetch('http://localhost/study_planner/register.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `full_name=${encodeURIComponent(name)}&email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                this.showNotification(`Account created! Welcome, ${name}. Please log in.`, 'success');
+                document.getElementById('regName').value    = '';
+                document.getElementById('regEmail').value   = '';
+                document.getElementById('regPassword').value = '';
+                document.getElementById('regConfirm').value  = '';
+                document.getElementById('login').checked = true;
+            } else {
+                this.showNotification(data.message || 'Registration error', 'error');
+            }
+        })
+        .catch(() => this.showNotification('Could not reach server. Is XAMPP running?', 'error'))
+        .finally(() => { btn.disabled = false; btn.textContent = 'Create Account'; });
+    }
+
+    setLoggedIn(name, email) {
+        this.currentUser = { name, email };
+        document.getElementById('userNameDisplay').textContent = name;
+        document.getElementById('pdName').textContent          = name;
+        document.getElementById('pdEmail').textContent         = email;
+        document.getElementById('userProfile').classList.remove('hidden');
+        document.querySelector('.login-btn').classList.add('hidden');
+        document.querySelector('.signup-btn').classList.add('hidden');
+        this.fetchSessions();
+        this.updateProfileStats();
+    }
+
+    updateProfileStats() {
+        const total = this.sessions.length;
+        const done  = this.sessions.filter(s => s.completed).length;
+        const rate  = total ? Math.round((done / total) * 100) : 0;
+        const el = (id) => document.getElementById(id);
+        if (el('pdTotal')) el('pdTotal').textContent = total;
+        if (el('pdDone'))  el('pdDone').textContent  = done;
+        if (el('pdRate'))  el('pdRate').textContent  = rate + '%';
+    }
+
+    toggleProfileDropdown() {
+        const profile  = document.getElementById('userProfile');
+        const dropdown = document.getElementById('profileDropdown');
+        profile.classList.toggle('open');
+        dropdown.classList.toggle('open');
+        this.updateProfileStats();
+    }
+
+    closeProfileDropdown() {
+        document.getElementById('userProfile').classList.remove('open');
+        document.getElementById('profileDropdown').classList.remove('open');
+    }
+
+    logout() {
+        this.currentUser = null;
+        localStorage.removeItem('user_id');
+        localStorage.removeItem('full_name');
+        localStorage.removeItem('email');
+        localStorage.removeItem('offline_sessions');
+        this.sessions = [];
+        document.getElementById('userProfile').classList.add('hidden');
+        this.closeProfileDropdown();
+        document.querySelector('.login-btn').classList.remove('hidden');
+        document.querySelector('.signup-btn').classList.remove('hidden');
+        this.renderSessions();
+        this.renderTimetable();
+        this.updateDashboard();
+        this.showNotification('You have been logged out', 'info');
+        document.getElementById('home').checked = true;
+    }
+
+    // === FIXED METHODS ===
+    addSession(session) {
+        const user_id = localStorage.getItem('user_id');
+        if (!user_id) {
+            this.saveToLocalStorage(session);
+            this.showNotification(`Added: ${session.subject} (local)`, 'success');
+            this.fetchSessions();
+            return;
+        }
+
+        fetch('http://localhost/study_planner/add_session.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `user_id=${user_id}&subject=${encodeURIComponent(session.subject)}&day=${encodeURIComponent(session.day)}&time=${encodeURIComponent(session.time)}`
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'success') {
+                this.showNotification(`Added: ${session.subject}`, 'success');
+                this.fetchSessions();
+            } else {
+                this.saveToLocalStorage(session);
+                this.showNotification(`Added: ${session.subject} (offline mode)`, 'info');
+                this.fetchSessions();
+            }
+        })
+        .catch(() => {
+            this.saveToLocalStorage(session);
+            this.showNotification(`Added: ${session.subject} (offline mode)`, 'info');
+            this.fetchSessions();
+        });
+    }
+
+    saveToLocalStorage(session) {
+        let localSessions = JSON.parse(localStorage.getItem('offline_sessions')) || [];
+        const newId = Date.now();
+        localSessions.push({ id: newId, ...session, completed: false });
+        localStorage.setItem('offline_sessions', JSON.stringify(localSessions));
+    }
+
+    deleteSession(id) {
+        const user_id = localStorage.getItem('user_id');
+        if (user_id) {
+            fetch('http://localhost/study_planner/delete_session.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `session_id=${id}`
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    this.showNotification('Session deleted', 'info');
+                    this.fetchSessions();
+                } else {
+                    this.deleteFromLocalStorage(id);
+                    this.showNotification('Session deleted (offline)', 'info');
+                    this.fetchSessions();
+                }
+            })
+            .catch(() => {
+                this.deleteFromLocalStorage(id);
+                this.showNotification('Session deleted (offline)', 'info');
+                this.fetchSessions();
+            });
+        } else {
+            this.deleteFromLocalStorage(id);
+            this.showNotification('Session deleted', 'info');
+            this.fetchSessions();
+        }
+    }
+
+    deleteFromLocalStorage(id) {
+        let localSessions = JSON.parse(localStorage.getItem('offline_sessions')) || [];
+        localSessions = localSessions.filter(s => s.id != id);
+        localStorage.setItem('offline_sessions', JSON.stringify(localSessions));
+    }
+
+    clearAllSessions() {
+        if (confirm('Delete all study sessions? This action cannot be undone.')) {
+            const user_id = localStorage.getItem('user_id');
+            if (user_id) {
+                this.showNotification('Clear all not fully supported on backend – clearing local data', 'info');
+            }
+            localStorage.removeItem('offline_sessions');
+            this.fetchSessions();
+            this.showNotification('All sessions cleared', 'info');
+        }
+    }
+
+    fetchSessions() {
+        const user_id = localStorage.getItem('user_id');
+        if (!user_id) {
+            this.sessions = JSON.parse(localStorage.getItem('offline_sessions')) || [];
+            this.renderSessions();
+            this.renderTimetable();
+            this.updateDashboard();
+            return;
+        }
+
+        fetch(`http://localhost/study_planner/get_sessions.php?user_id=${user_id}`)
+            .then(res => res.json())
+            .then(data => {
+                this.sessions = data;
+                const offline = JSON.parse(localStorage.getItem('offline_sessions')) || [];
+                if (offline.length) {
+                    this.sessions = [...this.sessions, ...offline];
+                    localStorage.removeItem('offline_sessions');
+                }
+                this.renderSessions();
+                this.renderTimetable();
+                this.updateDashboard();
+            })
+            .catch(() => {
+                this.sessions = JSON.parse(localStorage.getItem('offline_sessions')) || [];
+                this.renderSessions();
+                this.renderTimetable();
+                this.updateDashboard();
+            });
+    }
+
+    renderSessions() {
+        const list = document.getElementById('sessionList');
+        if (!this.sessions.length) {
+            list.innerHTML = '<div class="empty-state"><i class="fas fa-calendar-plus"></i><p>No sessions yet. Add one above!</p></div>';
+            return;
+        }
+        list.innerHTML = this.sessions.map(s => `
+            <div class="session-item">
+                <div class="session-info">
+                    <h4>${s.subject}</h4>
+                    <p><i class="fas fa-calendar-day"></i>${s.day}&nbsp;&nbsp;<i class="fas fa-clock"></i>${s.time}</p>
+                </div>
+                <div class="session-actions">
+                    <button type="button" class="delete-btn" title="Delete session" onclick="planner.deleteSession(${s.id})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>`).join('');
+    }
+
+    renderTimetable() {
+        const days  = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+        const times = [...new Set(this.sessions.map(s => s.time))].sort();
+        const tbody = document.getElementById('timetableBody');
+        if (!times.length) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#9aa5b4;padding:3rem;font-size:0.9rem">No sessions added yet — head to the Planner to get started.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = times.map(time => `
+            <tr>
+                <td><strong style="color:#1a2634">${time}</strong></td>
+                ${days.map(day => {
+                    const s = this.sessions.find(s => s.time === time && s.day === day);
+                    return `<td>${s ? `<div class="timetable-session">${s.subject}</div>` : ''}</td>`;
+                }).join('')}
+            </tr>`).join('');
+    }
+
+    updateDashboard() {
+        this.updateProfileStats();
+        const total     = this.sessions.length;
+        document.getElementById('totalSessions').textContent    = total;
+        document.getElementById('completedSessions').textContent = 0;
+        document.getElementById('pendingSessions').textContent  = total;
+        document.getElementById('completionRate').textContent   = '0%';
+
+        [['Monday','mon'],['Tuesday','tue'],['Wednesday','wed'],['Thursday','thu'],
+         ['Friday','fri'],['Saturday','sat'],['Sunday','sun']].forEach(([day, k]) => {
+            const ds   = this.sessions.filter(s => s.day === day);
+            document.getElementById(k + 'Progress').style.width = '0%';
+            document.getElementById(k + 'Count').textContent    = `0/${ds.length}`;
+        });
+
+        const recent = document.getElementById('recentSessionsList');
+        const last5  = [...this.sessions].reverse().slice(0, 5);
+        recent.innerHTML = !last5.length
+            ? '<p style="color:#9aa5b4;text-align:center;font-size:0.9rem;padding:1rem">No sessions yet</p>'
+            : last5.map(s => `
+                <div class="recent-item">
+                    <span class="recent-subject">${s.subject}</span>
+                    <span class="recent-time"><i class="fas fa-calendar-day"></i>${s.day} at ${s.time}</span>
+                    <span class="recent-status status-pending">Pending</span>
+                </div>`).join('');
+    }
+
+    showNotification(message, type = 'info') {
+        document.querySelectorAll('.notification').forEach(n => n.remove());
+        const colors = { success:'#27ae60', warning:'#e67e22', error:'#e74c3c', info:'#3498db' };
+        const icons  = { success:'fa-check-circle', warning:'fa-exclamation-triangle', error:'fa-times-circle', info:'fa-info-circle' };
+        const n = document.createElement('div');
+        n.className = 'notification';
+        n.innerHTML = `<i class="fas ${icons[type]}"></i> <span>${message}</span>`;
+        Object.assign(n.style, {
+            position:'fixed', top:'20px', right:'20px', padding:'0.85rem 1.4rem',
+            background: colors[type], color:'white', borderRadius:'12px',
+            boxShadow:'0 8px 24px rgba(0,0,0,0.15)', zIndex:'9999',
+            display:'flex', alignItems:'center', gap:'10px',
+            fontSize:'0.875rem', fontWeight:'600', fontFamily:'inherit',
+            animation:'slideIn 0.25s ease'
+        });
+        document.body.appendChild(n);
+        setTimeout(() => { n.style.transition = 'opacity 0.3s'; n.style.opacity = '0'; setTimeout(() => n.remove(), 300); }, 3000);
+    }
+}
+
+const planner = new StudyPlanner();
+
+// ── FAQ accordion ─────────────────────────────────────────────
+function toggleFaq(btn) {
+    const item = btn.closest('.faq-item');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+}
+
+// ── Close profile dropdown when clicking outside ───────────────
+document.addEventListener('click', (e) => {
+    const profile = document.getElementById('userProfile');
+    if (profile && !profile.contains(e.target)) {
+        planner.closeProfileDropdown();
+    }
+});
+</script>
+</body>
+</html>
